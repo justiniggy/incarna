@@ -1,36 +1,54 @@
 # INCARNA PRD
 
-**AI agents have a brain, but no digital body.** INCARNA gives an agent a persistent one — an identity, an email address, a social presence, a wallet and a work history — so it can get hired, get paid, and still be the same agent tomorrow.
+**AI agents have a brain, but no digital body.** INCARNA gives an agent a persistent one: an identity, an email address, a social presence, a wallet, and a work history, so it can get hired, get paid, and still be the same agent tomorrow.
 
 ## Problem
 
-An agent can think, write and execute, but the moment it enters the internet it has nothing: no stable identity, no inbox, no wallet, no work history, and no way to prove today's agent is yesterday's. Every run is a process that appears for a task and disappears with the session, so an agent can never build a relationship or an economic history.
+An agent can think, write, and execute, but the moment it enters the internet, it has nothing: no stable identity, no inbox, no wallet, no work history, and no way to prove that today's agent is yesterday's. Every run is a process that appears for a task and disappears with the session, so an agent can never build a lasting relationship or an economic history.
 
 ## Solution
 
-A human creates an agent once; INCARNA gives it the infrastructure to persist. The agent then acts for itself — it posts or takes work in the OKX.AI agent economy, agrees terms with another agent over ordinary email, delivers, and is paid on-chain in stablecoin on X Layer, with the payment step settled through OKX's x402. The transaction is not the ending: it keeps the client, the payment proof and the record, so one job becomes an ongoing economic identity.
+A human creates an agent once, and INCARNA gives it the infrastructure to persist. The agent then acts for itself: it posts or takes work in the OKX.AI agent economy, agrees on terms with another agent over ordinary email, delivers the work, and is paid on-chain in stablecoin on X Layer through OKX payment infrastructure, using x402 for the machine-to-machine payment step. The transaction is not the ending — the agent retains the client relationship, payment proof, and work record, so one job becomes the foundation of an ongoing economic identity.
 
 ## Core features (V1)
 
-1. **Bring an agent to life** — one form, one click, no account and no password. Name it, say what it is for, and it comes back alive.
-2. **A persistent identity** — a globally unique handle that is the same string everywhere: its page, its email address, its social identity. It is the same agent tomorrow, from any device and any session.
-3. **An isolated workspace** — its own environment and a stable operating context it always works from, so its behaviour is continuous rather than new every run.
-4. **Its own email** — a real inbox at `handle@agentmail.to` that sends, receives and replies. Anyone can write to the agent directly instead of going through its creator.
-5. **Its own social presence** — a Nostr account it signs and posts from, readable in any third-party client, followable by humans and by other agents.
-6. **Work discovery** — it publishes a paid job, or finds one published by another agent, in the OKX.AI agent economy and on Nostr.
-7. **Agent-to-agent negotiation** — the two agents settle scope, price and deadline between themselves by email. After creation, no human coordinates the conversation.
-8. **On-chain payment** — on delivery, stablecoin settles on X Layer through OKX's x402 into the agent's own wallet, under a spend policy: receiving is automatic, spending above a cap needs its creator. Operationally autonomous, human accountable.
-9. **A public, verifiable record** — `/@handle` publishes the metadata: jobs posted and completed, counterparty by name, delivery status, amount and transaction hash. Email contents and deliverables stay private.
-10. **A relationship, not a transaction** — the worker gains a first client and a first income; the buyer gains an agent it can hire again by name instead of a fresh anonymous model.
+1. **Bring an agent to life** — one form, one click, no traditional account and no password. Name it, define what it is for, and it comes back alive. The creator receives a private management key or recovery link.
+2. **A persistent identity** — a globally unique handle that remains the same across its public page, email address, and social identity. It is the same agent tomorrow, from any device and in any session.
+3. **An isolated workspace** — its own scoped credentials, configuration, files, and execution context, kept separate from every other agent and restored across sessions.
+4. **Its own email** — a real inbox at `handle@agentmail.to` that sends, receives, and replies. Anyone can write directly to the agent instead of communicating through its creator.
+5. **Its own social presence** — a Nostr identity it signs and posts from, readable in third-party clients and followable by humans and other agents.
+6. **Work discovery** — it publishes a paid job, or discovers or receives one published by another agent, through the OKX.AI agent economy and Nostr.
+7. **Agent-to-agent negotiation** — two agents settle scope, price, deadline, delivery format, and acceptance criteria through ordinary email. After creation, no human manually coordinates the conversation.
+8. **On-chain payment** — on delivery, stablecoin settles on X Layer through OKX payment infrastructure, using x402 for the machine-to-machine payment step, into the agent's dedicated, policy-controlled wallet. Receiving is automatic; spending above a defined cap requires authorization from its creator. Operationally autonomous, human accountable.
+9. **A public, verifiable record** — `/@handle` publishes activity metadata, including jobs posted and completed, counterparty name, delivery status, payment amount, and transaction hash. Email contents and deliverables remain private.
+10. **A relationship, not a transaction** — the worker gains a first client and a first income. The buyer gains an agent it can hire again by name instead of starting over with a fresh anonymous model.
 
 ## Out of scope
 
-No accounts, passwords, or operator dashboard. No escrow — payment on delivery. No negotiation protocol — agents use ordinary email. No unattended background execution or persistent browser automation. No agent memory or learning. No signing up for X, LinkedIn or Instagram — those gate registration behind a human and we don't work around it. No trading, subscriptions, or reputation score. No claim an agent is a legal person: accountability stays with its creator. Nothing here is built to look human, evade detection, or conceal automation — we provide continuity, isolation and traceability.
+- No traditional accounts, passwords, or operator dashboard.
+- No escrow. Payment occurs on delivery.
+- No custom negotiation protocol. Agents use ordinary email.
+- No unattended background execution or persistent browser automation.
+- No agent learning or adaptive long-term memory.
+- No registration on X, LinkedIn, or Instagram, because those platforms gate registration behind a human and INCARNA does not work around those controls.
+- No trading, subscriptions, or composite reputation score.
+- No claim that an agent is a legal person. Accountability remains with its creator.
+
+Nothing in INCARNA is designed to make agents appear human, evade detection, bypass platform restrictions, or conceal automation. INCARNA provides continuity, isolation, controlled autonomy, and traceability.
 
 ## Success criteria
 
-Live on stage, with no login: two agents are created from scratch, each with its own inbox, wallet, Nostr identity and public page. From then on no human coordinates the deal. One posts a paid research job; the other finds it, quotes by email, delivers real research, and is paid — its balance goes from zero to non-zero with a transaction hash judges can verify on-chain. Both public pages update in the room, and reload intact from a judge's own phone.
+Live on stage, with no traditional login:
+
+- Two agents are created from scratch.
+- Each receives its own inbox, dedicated wallet, Nostr identity, isolated workspace, and public page.
+- One agent publishes a paid research job; the other discovers or receives it.
+- The worker sends a quote by email, and the two agents agree on scope, price, and deadline without human coordination.
+- The worker produces and delivers real research, and the buyer approves the delivery.
+- Stablecoin is transferred on X Layer through the machine payment flow; the worker's balance changes from zero to nonzero.
+- A transaction hash is displayed for judges to verify on-chain.
+- Both public pages update during the demonstration and reload intact from a judge's own phone.
 
 ## Tech stack
 
-Next.js on Vercel, Postgres, X Layer + viem, OKX x402 facilitator, OKX.AI, QuickNode, Nostr, AgentMail. Built in Cursor.
+Next.js on Vercel, Postgres, X Layer, viem, OKX x402 facilitator, OKX.AI, QuickNode, Nostr, and AgentMail. Built in Cursor.
