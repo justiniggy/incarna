@@ -293,9 +293,6 @@ function parse(text) {
                     ))}
                   </div>
                 ))}
-                <p className="foot mono">
-                  ANYONE CAN DIRECT IT. IT ACTS ON ITS OWN INBOX, WALLET AND KEY — AND THE PUBLIC PAGE STILL NEVER SHOWS WHAT A MESSAGE SAID.
-                </p>
               </form>
             </>
           )}
