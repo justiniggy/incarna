@@ -32,17 +32,22 @@ export async function GET(req, { params }) {
   // scratch in service.publicAgent and is untouched by this.
   const isOwner = true
 
+  // note1 alongside the raw hex on every event, so any surface that renders an
+  // event can offer the link without knowing about bech32.
+  const events = agent.events.map((e) =>
+    e.detail?.note ? { ...e, note1: noteEncode(e.detail.note) } : e,
+  )
+
   return Response.json({
     ...agent,
+    events,
     balance: await balance(wallet),
     balance_wallet: wallet,
     jobs: agent.events.filter((e) => e.kind === 'paid').length,
     clients: new Set(agent.events.filter((e) => e.kind === 'hired').map((e) => e.summary)).size,
     // Clients take bech32, not the raw event hex we store. Encoding here rather
     // than in the page keeps nostr-tools out of the browser bundle.
-    posts: agent.events
-      .filter((e) => e.kind === 'post')
-      .map((e) => ({ ...e, note1: e.detail?.note ? noteEncode(e.detail.note) : null })),
+    posts: events.filter((e) => e.kind === 'post'),
     mail: messages.map((m) => (isOwner ? m : { ...m, text: null })),
     sent: (await sentMail(name)).map((m) => (isOwner ? m : { ...m, text: null, subject: null })),
     is_owner: !!isOwner,

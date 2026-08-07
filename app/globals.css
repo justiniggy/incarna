@@ -255,11 +255,11 @@ align-self:center;background:#fff}
 .workpct{margin-left:auto;font-size:12px;letter-spacing:.14em;color:var(--cy)}
 .workbar{height:2px;background:rgba(18,23,29,.13);margin:12px 0 8px;overflow:hidden}
 .workbar i{display:block;height:2px;background:var(--am);transition:width .6s ease-out}
-.stage{display:grid;grid-template-columns:38px minmax(0,1fr) 92px;gap:14px;padding:16px 0;
+.wstep{display:grid;grid-template-columns:38px minmax(0,1fr) 92px;gap:14px;padding:16px 0;
 border-bottom:1px solid rgba(18,23,29,.1);opacity:.42;transition:opacity .5s}
-.stage.lit{opacity:1}
+.wstep.lit{opacity:1}
 .sn{font-size:13px;color:var(--mute);padding-top:3px}
-.stage.lit .sn{color:var(--am)}
+.wstep.lit .sn{color:var(--am)}
 .sbody b{font-size:17px;font-weight:500}
 .sbody p{font-size:15px;line-height:1.5;color:#3A424C;margin:5px 0 0}
 .sat{font-family:var(--mono);font-size:12px;color:var(--mute);text-align:right;padding-top:4px}
@@ -317,3 +317,33 @@ align-self:center;box-shadow:0 0 0 4px var(--paper);position:relative;z-index:1}
 @media(max-width:940px){.stage{height:220px}.core{top:50%}}
 
 .node{margin-top:-20px}
+.brand.home{color:var(--ink);text-decoration:none}
+.brand.home:hover{color:var(--cy)}
+.brandline{display:flex;align-items:center;gap:12px;color:var(--ink)}
+
+/* The headline is two spoken beats and must break at the full stop, never
+   inside "whole life" — a two-word phrase split across lines reads as a
+   typesetting accident from the back of the room. */
+.hero2{max-width:1040px}
+.hero2 h1{font-size:clamp(36px,5.4vw,64px)}
+.hero2 h1 em{white-space:nowrap}
+
+/* ── Hero, settled. Two bugs were fighting each other here. ──────────────────
+   1. The ellipse and the body were being positioned in two different coordinate
+      systems (an svg nudged by top:-20px, a core nudged by top:168px, nodes
+      nudged by a negative margin), so every attempt to tighten the vertical
+      rhythm moved them apart. The design's geometry is exact: cy=188 in a
+      900x390 canvas. Restore it untouched and shrink the whole canvas with one
+      transform instead — scaling cannot desynchronise what it scales together.
+   2. `.lhero h1` caps the headline at 16ch, which forced "whole life" onto a
+      third line no matter how wide the container got. */
+.stage{height:390px;margin-bottom:-58px;transform:scale(.82);transform-origin:top center}
+.stage>svg{top:0}
+.core{top:188px}
+.node{margin-top:0}
+.hero2{max-width:1100px}
+.hero2 h1{max-width:none;margin:0 auto;font-size:clamp(34px,5vw,60px)}
+@media(max-width:940px){
+  .stage{height:250px;transform:scale(.6);margin-bottom:-90px}
+  .core{top:188px}
+}

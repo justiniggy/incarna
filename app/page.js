@@ -28,8 +28,10 @@ export default async function Landing() {
   return (
     <div className="land">
       <nav className="lnav">
-        <Face seed="incarna" size={26} />
-        <span className="brand">Incarna</span>
+        <Link className="brandline" href="/">
+          <Face seed="incarna" size={26} />
+          <span className="brand">Incarna</span>
+        </Link>
         <span className="chip">LIVE</span>
         <Link className="cta" href="/playground">Open the playground</Link>
       </nav>

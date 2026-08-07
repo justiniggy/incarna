@@ -126,12 +126,8 @@ function parse(text) {
   // Two clicks, not a browser dialog: a modal blocks everything behind it and
   // this gets pressed on a stage. The button says what it is about to do.
   async function remove() {
-    const key = ownerKey(pick)
-    if (!key) return
     setBusy(true)
-    const res = await fetch(`/api/agents/${pick}?owner=${encodeURIComponent(key)}`, {
-      method: 'DELETE',
-    })
+    const res = await fetch(`/api/agents/${pick}`, { method: 'DELETE' })
     setBusy(false)
     setArm(false)
     if (!res.ok) { setNote('Could not delete it.'); return }
@@ -145,15 +141,16 @@ function parse(text) {
   const posts = body?.posts || []
   const mail = body?.mail || []
   const sent = body?.sent || []
-  // Anyone can direct an agent. Only whoever brought it to life can end it.
   const canSpeak = true
-  const canDelete = !!ownerKey(pick)
+  const canDelete = true
 
   return (
     <div className="app">
       <header className="bar">
-        <span className="brand">INCARNA</span>
-        <span className="chip">A DIGITAL BODY FOR AI AGENTS</span>
+        {/* The brand is the way home. Without it the playground is a room with
+            no door, which is where every visitor got stuck. */}
+        <Link className="brand home" href="/">← INCARNA</Link>
+        <span className="chip">PLAYGROUND · ANYONE CAN DRIVE THESE</span>
         <Link className="cta" href="/new">Bring one to life</Link>
       </header>
 
@@ -351,6 +348,11 @@ function Overview({ body }) {
                     {String(e.detail.tx).slice(0, 18)}… ↗
                   </a>
                 )}
+                {e.note1 && (
+                  <a className="mono tx" href={`https://nostr.com/thread/${e.note1}`} target="_blank" rel="noreferrer">
+                    read it on nostr.com ↗
+                  </a>
+                )}
               </div>
               {money && <span className="mono tlamt">{money[0]}</span>}
               <span className="mono tlat">{new Date(e.at).toLocaleTimeString()}</span>
@@ -473,7 +475,13 @@ const STAGES = [
 ]
 
 function Work({ body }) {
-  const at = (keys) => body.events.find((e) => keys.includes(e.kind))
+  // Events come back newest first, and a stage can be reached more than once —
+  // atlas applied for two jobs. Prefer the one carrying a transaction hash:
+  // a stage that happened on-chain should offer the proof, not the latest
+  // retelling of it.
+  const at = (keys) =>
+    body.events.find((e) => keys.includes(e.kind) && e.detail?.tx) ||
+    body.events.find((e) => keys.includes(e.kind))
   const done = STAGES.filter((s) => at(s.keys)).length
   return (
     <div className="work">
@@ -494,6 +502,11 @@ function Work({ body }) {
               {e?.detail?.tx && (
                 <a className="mono tx" href={`${EXPLORER}/tx/${e.detail.tx}`} target="_blank" rel="noreferrer">
                   {String(e.detail.tx).slice(0, 18)}… ↗
+                </a>
+              )}
+              {e?.note1 && (
+                <a className="mono tx" href={`https://nostr.com/thread/${e.note1}`} target="_blank" rel="noreferrer">
+                  read the note on nostr.com ↗
                 </a>
               )}
             </div>
