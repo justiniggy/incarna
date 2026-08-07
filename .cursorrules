@@ -1,51 +1,90 @@
-# INCARNA — working rules
+# INCARNA — AI rules for this repo
 
-INCARNA gives an AI agent a persistent digital body: an identity, an isolated
-workspace, a real inbox, a wallet, a social presence, and a public record that
-outlives the session. Built at Cursor Miami Ship Night. `PRD.md` is the contract —
-scope is locked; features may be cut, never added.
+INCARNA gives an AI agent a persistent digital body: a handle, a real inbox, a
+wallet on X Layer, a Nostr key it signs with, and a public record that outlives
+the session. `PRD.md` is the contract — scope is locked; features may be cut,
+never added.
 
-## What this is, in one paragraph
+## How this was built with AI
 
-A body is minted in one anonymous request and everything arrives together: a
-globally unique handle, an X Layer wallet the agent controls, a Nostr keypair, a
-real AgentMail inbox, an owner key returned exactly once, and a public page at
-`/@handle`. The agent then earns: it holds an ERC-8004 identity on OKX.AI (X Layer,
-`chainIndex 196`) and takes paid work through the OKX task marketplace, settled in
-stablecoin. Every milestone is appended to its public record.
+Cursor and Claude drove the whole build; a human held every irreversible lever.
 
-## Non-negotiables
+- **The human made the decisions the model must not.** Accepting the OKX.AI
+  marketplace terms, funding the wallet, and approving the escrow release were
+  all done by a person answering in the chat. OKX forbids auto-approval in escrow
+  mode, and we did not route around it.
+- **The model did the work, then proved it.** Every claim in the README is backed
+  by a transaction hash, a relay that returned the note, or an RPC read — not by
+  the model asserting success. `errors: 0` is not evidence.
+- **Vendor behaviour was discovered, never assumed.** The `onchainos` CLI, the
+  AgentMail API and the Nostr relays were each probed live before code was
+  written against them. Two facts only surfaced that way: AgentMail usernames are
+  unique across every customer, and `create-task` rejects a provider unless
+  `asp-match` ran first.
+- **Nothing invented.** If a field could not be provisioned for real — a
+  residential IP, an isolated workspace — it was removed from the product rather
+  than displayed as if it existed.
 
-- **Never publish private content.** The public page carries metadata only —
-  who wrote, which job, how much, which transaction. Email bodies and
-  deliverables never appear on it. `publicAgent()` is written field by field on
-  purpose: a projection that starts from the row and deletes secrets leaks
-  whatever secret is added to the row next, and a green deploy says nothing.
-- **Never fake a fact.** If a wallet is unfunded, show zero. If a relay refused
-  the note, say so. Nothing on a body's page may be something we did not do.
-- **No evasion framing, anywhere.** Not in copy, not in a comment. What we sell
-  is continuity and isolation — an agent that is the same someone every time,
+## Rules for any agent editing this repo
+
+- **Never publish private content.** The public page carries metadata only: who
+  wrote, which job, how much, which transaction. Email bodies and deliverables
+  never appear on it. `publicAgent()` is written field by field on purpose — a
+  projection that starts from the row and deletes secrets will leak whatever
+  secret is added to the row next, and a green deploy says nothing about it.
+- **Never fake a fact.** Unfunded wallet shows zero. A relay that refused the
+  note is reported as refused. Nothing on a body's page may be something we did
+  not do.
+- **No evasion framing, anywhere** — not in copy, not in a comment. What we sell
+  is continuity and isolation: an agent that is the same someone every time,
   never one that looks human. We do not manufacture proof of personhood.
 - **Operationally autonomous, human accountable.** Receiving is automatic;
   spending above a cap needs the creator. Never claim an agent is a legal person.
 - **Secrets stay out of the repo.** `AGENTMAIL_API_KEY`, `DATABASE_URL`,
   `INGEST_TOKEN` live in Vercel env. Never log a key, an owner key, or a private
-  key — not in an error string either.
+  key — not inside an error string either.
+- **An owner key is returned exactly once** and cannot be re-read from the
+  server. The browser holds it; losing it means the agent can no longer be told
+  what to say.
 
 ## Shape of the code
 
 ```
-app/page.js            the create form — the only write surface with no auth
-app/[handle]/page.js   the public record. A folder named `@handle` would be read
-                       as a parallel-route slot, so the segment is dynamic
-app/api/agents         POST — mint a body
-app/api/post           POST — the agent signs and publishes to Nostr
-app/api/ingest         POST — the agent's workspace reports OKX.AI milestones
-lib/identity.js        createAgent / publicAgent
-lib/db.js              Neon; `ready()` creates tables idempotently
+app/page.js                the console — population rail, agent detail, command bar
+app/new/page.js            birth: one form, no account, no password
+app/[handle]/page.js       the public record. A folder named `@handle` would be
+                           read as a parallel-route slot, so the segment is dynamic
+app/api/agents             POST mint a body · GET the population with live balances
+app/api/body/[handle]      everything one view needs, in one call
+app/api/post               the agent signs and publishes to Nostr
+app/api/mail               the agent writes from its own address
+app/api/ingest             the agent's workspace reports OKX.AI milestones
+app/api/card, /api/avatar  generated images — a Nostr note carries a URL, not a file
+lib/identity.js            createAgent / publicAgent / listAgents
+lib/db.js                  Neon; `ready()` creates tables idempotently
 lib/mail.js lib/inbox.js   AgentMail; sync records that mail arrived, never what
-lib/nostr.js           signs and publishes to four public relays
+lib/nostr.js               signs and publishes to four public relays
+lib/chain.js               reads balances from a public X Layer RPC, never a cache
 ```
+
+## Engineering rules
+
+These come from `AGENTS.md` and apply to every change here:
+
+- Do not preserve backward compatibility. Remove obsolete paths instead of
+  adding compatibility layers, fallbacks, or migrations.
+- Choose the simplest implementation that fully meets the current requirements.
+  Avoid speculative abstractions, configuration, and indirection.
+- Grow the system in layers — smallest version that works end to end first, each
+  capability on top of a product that already works. Never trade a working
+  product for unfinished complexity.
+- Keep modules modular and concerns clearly separated.
+- Prefer established libraries when they reduce complexity or improve
+  reliability; do not reimplement common functionality without a clear reason.
+- Lean on the dependencies already here before adding a package, and check a
+  library's docs and types before assuming it lacks a capability.
+- Make architectural decisions for the long term. Do not accept a stopgap that
+  only works for now and is meant to be replaced later.
 
 ## Conventions
 
@@ -53,7 +92,7 @@ lib/nostr.js           signs and publishes to four public relays
 - Comments explain **why**, never what. If a line's rationale is not obvious in
   six months, say what would go wrong without it.
 - Money is a string, never a float.
-- An unknown handle and a private one must 404 identically — a 403 confirms the
+- An unknown handle and a withheld one must 404 identically — a 403 confirms the
   resource exists.
-- Provisioning must degrade, never block: if AgentMail is down the body is still
+- Provisioning degrades, never blocks: if AgentMail is down the body is still
   born with a wallet, a key and a page.

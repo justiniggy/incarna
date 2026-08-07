@@ -35,8 +35,11 @@ export async function POST(req) {
     )
   }
 
-  // Who it wrote to, never what it said — same rule as the inbox.
+  // The public record gets who it wrote to, never what it said — same rule as
+  // the inbox. The words go to a table only the owner key can reach.
   await record(handle, 'sent', `Wrote to ${to}`, { to })
+  await sql()`insert into sent_mail (handle, recipient, subject, body)
+              values (${handle}, ${to}, ${subject || '(no subject)'}, ${text})`
   return Response.json({ ok: true, from: a.email })
 }
 

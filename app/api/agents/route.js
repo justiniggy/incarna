@@ -1,4 +1,5 @@
-import { createAgent } from '@/lib/identity'
+import { createAgent, listAgents } from '@/lib/identity'
+import { balance } from '@/lib/chain'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -29,4 +30,12 @@ export async function POST(req) {
 function err(code, message) {
   const status = code === 'bad_request' ? 400 : 500
   return Response.json({ error: { code, message } }, { status })
+}
+
+export async function GET() {
+  const agents = await listAgents()
+  // Balances in parallel: the rail is the first thing rendered and a serial read
+  // per agent is the difference between instant and visibly slow.
+  const bals = await Promise.all(agents.map((a) => balance(a.wallet)))
+  return Response.json({ agents: agents.map((a, i) => ({ ...a, balance: bals[i] })) })
 }

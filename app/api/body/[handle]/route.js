@@ -1,6 +1,7 @@
 import { publicAgent, ownerKeyOf } from '@/lib/identity'
-import { syncInbox } from '@/lib/inbox'
+import { syncInbox, sentMail } from '@/lib/inbox'
 import { balance } from '@/lib/chain'
+import { noteEncode } from 'nostr-tools/nip19'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -34,8 +35,13 @@ export async function GET(req, { params }) {
     balance_wallet: wallet,
     jobs: agent.events.filter((e) => e.kind === 'paid').length,
     clients: new Set(agent.events.filter((e) => e.kind === 'hired').map((e) => e.summary)).size,
-    posts: agent.events.filter((e) => e.kind === 'post'),
+    // Clients take bech32, not the raw event hex we store. Encoding here rather
+    // than in the page keeps nostr-tools out of the browser bundle.
+    posts: agent.events
+      .filter((e) => e.kind === 'post')
+      .map((e) => ({ ...e, note1: e.detail?.note ? noteEncode(e.detail.note) : null })),
     mail: messages.map((m) => (isOwner ? m : { ...m, text: null })),
+    sent: (await sentMail(name)).map((m) => (isOwner ? m : { ...m, text: null, subject: null })),
     is_owner: !!isOwner,
   })
 }
