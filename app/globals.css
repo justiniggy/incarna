@@ -232,3 +232,88 @@ border-bottom:1px solid rgba(18,23,29,.12);font-family:var(--mono);font-size:13p
 .toolrow{display:flex;gap:16px;padding:7px 13px;font-family:var(--mono);font-size:13px}
 .toolrow span:first-child{color:var(--dim);width:78px;flex:none}
 .toolrow span:last-child{color:#2A323B;overflow:hidden;text-overflow:ellipsis}
+
+/* `.bob` animates plain translateY, which wipes the translate(-50%,-50%) that
+   centres the body on the ellipse — the core drifted to the bottom-right of the
+   orbit. The core gets its own keyframe that carries the centring through. */
+@keyframes bobc{0%,100%{transform:translate(-50%,-50%)}50%{transform:translate(-50%,calc(-50% - 9px))}}
+.core{animation:bobc 9s ease-in-out infinite}
+.stage{display:flex;align-items:center;justify-content:center}
+.stage>svg{left:50%;transform:translateX(-50%)}
+@media(max-width:900px){.stage{height:300px;overflow:hidden}.node{display:none}}
+.tabs .del{margin-left:14px;font-size:12px;letter-spacing:.13em;color:var(--mute);
+border:1px solid rgba(18,23,29,.16);border-bottom:1px solid rgba(18,23,29,.16);padding:5px 10px;
+align-self:center;background:#fff}
+.tabs .del:hover{color:#B4231B;border-color:rgba(180,35,27,.5)}
+.tabs .del.arm{color:#fff;background:#B4231B;border-color:#B4231B;font-weight:600}
+
+/* The earning workflow, as stages rather than a log: on stage you need to see
+   how far along it is from across the room, and a reverse-chronological list
+   cannot show that. */
+.work{padding:20px 30px 30px;max-width:820px}
+.workhead{display:flex;align-items:center;gap:14px}
+.workpct{margin-left:auto;font-size:12px;letter-spacing:.14em;color:var(--cy)}
+.workbar{height:2px;background:rgba(18,23,29,.13);margin:12px 0 8px;overflow:hidden}
+.workbar i{display:block;height:2px;background:var(--am);transition:width .6s ease-out}
+.stage{display:grid;grid-template-columns:38px minmax(0,1fr) 92px;gap:14px;padding:16px 0;
+border-bottom:1px solid rgba(18,23,29,.1);opacity:.42;transition:opacity .5s}
+.stage.lit{opacity:1}
+.sn{font-size:13px;color:var(--mute);padding-top:3px}
+.stage.lit .sn{color:var(--am)}
+.sbody b{font-size:17px;font-weight:500}
+.sbody p{font-size:15px;line-height:1.5;color:#3A424C;margin:5px 0 0}
+.sat{font-family:var(--mono);font-size:12px;color:var(--mute);text-align:right;padding-top:4px}
+.workdone{font-size:16px;color:var(--cy);margin:22px 0 0}
+.reply{font-size:16px;line-height:1.55;color:#2A323B;margin:12px 0 0;max-width:70ch}
+
+/* Final word on the hero stage. It is a fixed 900x390 canvas because every node
+   sits at a hand-placed pixel on the ellipse — making it flex or fluid moves the
+   nodes off the orbit, which is what happened twice. Centre the canvas, not its
+   contents. */
+.stage{position:relative;display:block;width:900px;height:390px;margin:0 auto;flex:none}
+.stage>svg{position:absolute;left:0;top:0;transform:none;max-width:none}
+.glow{z-index:0}
+.core{z-index:3;opacity:1}
+.core svg rect{opacity:1}
+@media(max-width:940px){
+  .stage{width:100%;height:250px;overflow:hidden}
+  .stage>svg,.node{display:none}
+  .core{top:50%}
+}
+
+/* The record as a life, not a log: one spine, oldest at the top, money pulled
+   out of the sentence so the number is the thing you see from the back row. */
+.timeline{position:relative;padding:22px 30px 34px 30px;max-width:900px}
+.timeline:before{content:'';position:absolute;left:44px;top:30px;bottom:40px;width:1px;
+background:rgba(18,23,29,.14)}
+.tl{position:relative;display:grid;grid-template-columns:28px minmax(0,1fr) auto 84px;
+gap:14px;align-items:baseline;padding:13px 0}
+.tl .dot{width:9px;height:9px;border-radius:50%;background:#C9C4BA;margin-left:5px;
+align-self:center;box-shadow:0 0 0 4px var(--paper);position:relative;z-index:1}
+.tl.k-born .dot{background:var(--ink)}
+.tl.k-okx .dot,.tl.k-job .dot,.tl.k-quote .dot{background:var(--cy)}
+.tl.k-escrow .dot,.tl.k-hired .dot,.tl.k-paid .dot,.tl.k-complete .dot{background:var(--am)}
+.tl.k-post .dot{background:var(--pu)}
+.tlkind{display:block;font-size:11px;letter-spacing:.15em;color:var(--mute);margin-bottom:4px}
+.tl.k-paid .tlkind,.tl.k-escrow .tlkind,.tl.k-hired .tlkind,.tl.k-complete .tlkind{color:var(--am)}
+.tl.k-post .tlkind{color:var(--pu)}
+.tlbody b{font-size:17px;font-weight:500;display:block}
+.tlamt{font-size:20px;color:var(--am);white-space:nowrap}
+.tlat{font-size:12px;color:var(--mute);text-align:right}
+@media(max-width:720px){.tl{grid-template-columns:28px minmax(0,1fr)}.tlamt,.tlat{display:none}}
+
+/* The glow was a translucent wash sitting over the middle of the stage and it
+   was greying out the body it was supposed to flatter. Dropped. The composition
+   is tightened at the same time: the canvas had a hundred pixels of dead air
+   above the orbit, which pushed the headline below the fold on a laptop. */
+.lhero{padding:18px 0 46px}
+.stage{height:340px;margin-bottom:-6px}
+.stage>svg{top:-20px}
+.core{top:168px}
+.hero2{margin-top:0}
+.hero2 p{font-size:19px}
+.core svg rect{fill:#12171D}
+.core svg g rect{fill:#F4F2EE}
+@media(max-width:940px){.stage{height:220px}.core{top:50%}}
+
+.node{margin-top:-20px}

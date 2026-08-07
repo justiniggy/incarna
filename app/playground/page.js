@@ -12,10 +12,11 @@ export default function Playground() {
   const [body, setBody] = useState(null)
   const [tab, setTab] = useState('overview')
   const [draft, setDraft] = useState('')
-  const [to, setTo] = useState('')
-  const [mode, setMode] = useState('post')
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState('')
+  const [call, setCall] = useState(null)
+  const [arm, setArm] = useState(false)
+  const [reply, setReply] = useState('')
 
   // An agent minted from a script, or on another machine, has an owner key that
   // this browser has never seen. `?adopt=handle.key` hands it over once and then
@@ -73,46 +74,48 @@ export default function Playground() {
     return () => clearInterval(t)
   }, [pick, load])
 
+// One sentence in, one tool out. The verb is read off the front of the line
+// rather than inferred by a model: nothing here writes the agent's words, and a
+// parser that can only reach these two calls cannot be talked into a third.
+function parse(text) {
+  const t = text.trim()
+  const mail = /^(?:email|mail|write|send)\s+(?:to\s+)?(\S+@\S+)[\s:,]+([\s\S]+)$/i.exec(t)
+  if (mail) {
+    const [subject, ...rest] = mail[2].split('—')
+    return {
+      tool: 'send_email',
+      args: {
+        to: mail[1],
+        subject: subject.trim(),
+        text: rest.join('—').trim() || subject.trim(),
+      },
+    }
+  }
+  const post = /^(?:post|tweet|announce|say)[\s:]+([\s\S]+)$/i.exec(t)
+  return { tool: 'publish_note', args: { text: post ? post[1].trim() : t } }
+}
+
   async function speak(e) {
     e.preventDefault()
-    const text = draft.trim()
-    const key = ownerKey(pick)
-    if (!text || !key) return
+    if (!draft.trim()) return
     setBusy(true)
     setNote('')
+    setCall(null)
+    setReply('')
     try {
-      if (mode === 'mail') {
-        // One line in, two fields out: everything before the first em dash is the
-        // subject. A separate subject box is one more thing to fill in on stage,
-        // and mail with no subject line reads as spam to whoever receives it.
-        const [subject, ...rest] = text.split('—')
-        const res = await fetch('/api/mail', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({
-            handle: pick,
-            to: to.trim(),
-            subject: subject.trim(),
-            text: (rest.join('—').trim() || subject.trim()),
-            owner_key: key,
-          }),
-        })
-        const data = await res.json()
-        if (!res.ok) throw new Error(data?.error?.message || 'The mail did not go out.')
-        setDraft('')
-        setNote(`Sent from ${data.from}`)
-      } else {
-        const res = await fetch('/api/post', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ handle: pick, text, owner_key: key }),
-        })
-        const data = await res.json()
-        if (!res.ok) throw new Error(data?.error?.message || 'The relays refused it.')
-        setDraft('')
-        setNote(`Signed and accepted by ${data.relays.length} relays`)
-      }
-      setTab(mode === 'mail' ? 'email' : 'social')
+      const res = await fetch('/api/act', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ handle: pick, instruction: draft.trim() }),
+      })
+      const data = await res.json()
+      setCall(data.steps?.length ? data.steps : null)
+      if (!res.ok) throw new Error(data?.error?.message || 'It did not go through.')
+      setDraft('')
+      setReply(data.reply || '')
+      const used = (data.steps || []).map((s) => s.tool)
+      if (used.includes('send_email') || used.includes('read_inbox')) setTab('email')
+      else if (used.includes('publish_note')) setTab('social')
       load(pick)
     } catch (err) {
       setNote(err.message)
@@ -120,11 +123,31 @@ export default function Playground() {
     setBusy(false)
   }
 
+  // Two clicks, not a browser dialog: a modal blocks everything behind it and
+  // this gets pressed on a stage. The button says what it is about to do.
+  async function remove() {
+    const key = ownerKey(pick)
+    if (!key) return
+    setBusy(true)
+    const res = await fetch(`/api/agents/${pick}?owner=${encodeURIComponent(key)}`, {
+      method: 'DELETE',
+    })
+    setBusy(false)
+    setArm(false)
+    if (!res.ok) { setNote('Could not delete it.'); return }
+    localStorage.removeItem(`owner:${pick}`)
+    const left = agents.filter((a) => a.handle !== pick)
+    setAgents(left)
+    setPick(left[0]?.handle || null)
+  }
+
   const earned = agents.reduce((n, a) => n + Number(a.balance || 0), 0)
   const posts = body?.posts || []
   const mail = body?.mail || []
   const sent = body?.sent || []
-  const canSpeak = !!ownerKey(pick)
+  // Anyone can direct an agent. Only whoever brought it to life can end it.
+  const canSpeak = true
+  const canDelete = !!ownerKey(pick)
 
   return (
     <div className="app">
@@ -199,6 +222,9 @@ export default function Playground() {
                 <button className={tab === 'overview' ? 'on' : ''} onClick={() => setTab('overview')}>
                   Overview
                 </button>
+                <button className={tab === 'work' ? 'on' : ''} onClick={() => setTab('work')}>
+                  Work <span className="ct">{stagesDone(body)}</span>
+                </button>
                 <button className={tab === 'social' ? 'on' : ''} onClick={() => setTab('social')}>
                   Social <span className="ct">{posts.length}</span>
                 </button>
@@ -208,10 +234,21 @@ export default function Playground() {
                 <a className="mono out" href={`/${body.handle}`} target="_blank" rel="noreferrer">
                   PUBLIC PAGE ↗
                 </a>
+                {canDelete && (
+                  <button
+                    className={`mono del${arm ? ' arm' : ''}`}
+                    onClick={() => (arm ? remove() : setArm(true))}
+                    onBlur={() => setArm(false)}
+                    disabled={busy}
+                  >
+                    {arm ? 'DELETE FOREVER?' : 'DELETE'}
+                  </button>
+                )}
               </nav>
 
               <div className="scroll">
                 {tab === 'overview' && <Overview body={body} />}
+                {tab === 'work' && <Work body={body} />}
                 {tab === 'social' && <Social body={body} posts={posts} />}
                 {tab === 'email' && (
                   <Mail address={body.email} mail={mail} sent={sent} isOwner={body.is_owner} />
@@ -220,53 +257,47 @@ export default function Playground() {
 
               <form className="cmd" onSubmit={speak}>
                 <div className="cmdhead">
-                  <span className="mono label">SPEAK AS {body.handle.toUpperCase()}</span>
-                  <span className="mtoggle" style={{ padding: 0, marginLeft: 14 }}>
-                    <button type="button" className={mode === 'post' ? 'on' : ''} onClick={() => setMode('post')}>
-                      POST
-                    </button>
-                    <button type="button" className={mode === 'mail' ? 'on' : ''} onClick={() => setMode('mail')}>
-                      EMAIL
-                    </button>
-                  </span>
+                  <span className="mono label">TELL {body.handle.toUpperCase()} WHAT TO DO</span>
                   <span className={`st${canSpeak ? ' live' : ''}`}>
-                    {canSpeak ? note || 'signing with its own key' : 'owner key not in this browser'}
+                    {note || 'idle · listening'}
                   </span>
                 </div>
-                {mode === 'mail' && (
-                  <div className="cmdbox">
-                    <span className="caret mono">to</span>
-                    <input
-                      value={to}
-                      onChange={(e) => setTo(e.target.value)}
-                      placeholder="someone@agentmail.to"
-                      disabled={!canSpeak || busy}
-                    />
-                  </div>
-                )}
                 <div className="cmdbox">
                   <span className="caret mono">›</span>
                   <input
                     value={draft}
                     onChange={(e) => setDraft(e.target.value)}
                     placeholder={
-                      !canSpeak
-                        ? 'Only whoever brought this agent to life can speak as it.'
-                        : mode === 'post'
-                          ? 'Available for competitor research. 0.5 USDT a brief — write to me.'
-                          : 'Subject — then the message after a dash.'
+                      'Check my inbox and my balance, then post that I am available for competitor research.'
                     }
                     disabled={!canSpeak || busy}
-                    maxLength={mode === 'post' ? 280 : 600}
+                    maxLength={600}
                   />
-                  <button disabled={!canSpeak || busy || !draft.trim() || (mode === 'mail' && !to.trim())}>
-                    {busy ? 'Sending…' : mode === 'post' ? 'Post' : 'Send'}
+                  <button disabled={!canSpeak || busy || !draft.trim()}>
+                    {busy ? 'Running…' : 'Run'}
                   </button>
                 </div>
+                <div className="quick">
+                  <button type="button" onClick={() => setDraft('post ')}>post a note</button>
+                  <button type="button" onClick={() => setDraft('email someone@agentmail.to: ')}>
+                    send email
+                  </button>
+                  <button type="button" onClick={() => { setTab('email'); load(pick) }}>read inbox</button>
+                  <button type="button" onClick={() => window.open(`/${body.handle}`, '_blank')}>
+                    open public page
+                  </button>
+                </div>
+                {reply && <p className="reply">{reply}</p>}
+                {call && call.map((c, i) => (
+                  <div className="tool" key={i}>
+                    <div className="toolhead"><span className="ok">✓</span><span>{c.tool}</span></div>
+                    {c.rows.map(([k, v]) => (
+                      <div className="toolrow" key={k}><span>{k}</span><span>{v}</span></div>
+                    ))}
+                  </div>
+                ))}
                 <p className="foot mono">
-                  {mode === 'post'
-                    ? 'PUBLISHED TO FOUR PUBLIC NOSTR RELAYS. NOTHING HERE IS WRITTEN BY A MODEL.'
-                    : `SENT FROM ${body.email.toUpperCase()} — A REPLY COMES BACK TO THE AGENT, NOT TO YOU.`}
+                  ANYONE CAN DIRECT IT. IT ACTS ON ITS OWN INBOX, WALLET AND KEY — AND THE PUBLIC PAGE STILL NEVER SHOWS WHAT A MESSAGE SAID.
                 </p>
               </form>
             </>
@@ -303,24 +334,45 @@ function Overview({ body }) {
           <p className="val mono">{body.clients || 0}</p>
         </div>
       </div>
-      <div className="history">
-        {body.events.map((e, i) => (
-          <div className="hrow" key={i}>
-            <span className="hmain">
-              <b className="htitle">{e.summary}</b>
-              {e.detail?.tx && (
-                <a className="tx mono" href={`${EXPLORER}/tx/${e.detail.tx}`} target="_blank" rel="noreferrer">
-                  {String(e.detail.tx).slice(0, 14)}… ↗
-                </a>
-              )}
-            </span>
-            <span className="mono hkind">{e.kind.toUpperCase()}</span>
-            <span className="mono hat">{new Date(e.at).toLocaleTimeString()}</span>
-          </div>
-        ))}
+      <div className="timeline">
+        {/* Oldest first: a life reads forwards. A reverse-chronological log is
+            right for an audit and wrong for someone meeting the agent for the
+            first time, which is everyone in the room. */}
+        {[...body.events].reverse().map((e, i) => {
+          const money = MONEY.exec(e.summary)
+          return (
+            <div className={`tl k-${e.kind}`} key={i}>
+              <span className="dot" />
+              <div className="tlbody">
+                <span className="mono tlkind">{LABEL[e.kind] || e.kind.toUpperCase()}</span>
+                <b>{e.summary.replace(MONEY, '').replace(/\s+—\s*$/, '')}</b>
+                {e.detail?.tx && (
+                  <a className="mono tx" href={`${EXPLORER}/tx/${e.detail.tx}`} target="_blank" rel="noreferrer">
+                    {String(e.detail.tx).slice(0, 18)}… ↗
+                  </a>
+                )}
+              </div>
+              {money && <span className="mono tlamt">{money[0]}</span>}
+              <span className="mono tlat">{new Date(e.at).toLocaleTimeString()}</span>
+            </div>
+          )
+        })}
       </div>
     </>
   )
+}
+
+// Pulled out of the summary so the number reads as money rather than as prose.
+const MONEY = /\d+(?:\.\d+)?\s*USDT/
+const LABEL = {
+  born: 'CAME TO LIFE', okx: 'IDENTITY', job: 'WORK FOUND', quote: 'APPLIED',
+  escrow: 'ESCROW', hired: 'HIRED', delivered: 'DELIVERED', complete: 'ACCEPTED',
+  paid: 'PAID', 'paid-out': 'PAID OUT', post: 'SAID SOMETHING', mail: 'MAIL IN',
+  sent: 'MAIL OUT',
+}
+
+function stagesDone(body) {
+  return STAGES.filter((st) => body.events.some((e) => st.keys.includes(e.kind))).length
 }
 
 function Social({ body, posts }) {
@@ -339,15 +391,8 @@ function Social({ body, posts }) {
             <p className="ptext">{p.summary}</p>
             {p.note1 && (
               <p className="mono relays">
-                {/* njump reads the note back off the open relay network at click
-                    time, so a note published ten seconds ago resolves. A client
-                    that serves its own index would not have it yet. */}
-                <a href={`https://njump.me/${p.note1}`} target="_blank" rel="noreferrer">
-                  open on njump ↗
-                </a>
-                <span className="dim"> · </span>
-                <a href={`https://primal.net/e/${p.note1}`} target="_blank" rel="noreferrer">
-                  on Primal ↗
+                <a href={`https://nostr.com/thread/${p.note1}`} target="_blank" rel="noreferrer">
+                  open on nostr.com ↗
                 </a>
               </p>
             )}
@@ -405,7 +450,63 @@ function Mail({ address, mail, sent, isOwner }) {
         </article>
       ))}
 
-      <p className="mfoot">{address} · contents private, metadata public</p>
+      <p className="mfoot">{address} · the public page publishes that mail arrived, never what it said</p>
+    </div>
+  )
+}
+
+// The six stages an agent goes through to earn on OKX.AI, each lit by the event
+// its workspace reported. The workspace runs the real CLI and posts to
+// /api/ingest; this page polls every six seconds, so on stage the stages light
+// up one at a time as the work actually happens. Nothing here is scripted —
+// a stage with no event stays grey.
+// A stage can be reached by more than one event because the same run looks
+// different from the two sides of it: the client's page records posting the job,
+// the worker's records applying for it.
+const STAGES = [
+  { keys: ['okx'], n: '01', title: 'Registered on OKX.AI', hint: 'An ERC-8004 agent identity on X Layer. Registration is free — OKX pays the gas.' },
+  { keys: ['job', 'quote'], n: '02', title: 'Found paid work and applied', hint: 'Discovered an open task in the agent marketplace and priced itself.' },
+  { keys: ['hired', 'escrow'], n: '03', title: 'Hired — escrow funded', hint: 'The money is locked on-chain before any work starts.' },
+  { keys: ['delivered'], n: '04', title: 'Delivered the work', hint: 'The delivery is recorded on-chain; the contents stay private.' },
+  { keys: ['paid', 'complete'], n: '05', title: 'Paid — the balance changed', hint: 'Escrow released into the wallet the agent controls.' },
+  { keys: ['post'], n: '06', title: 'Told the world it is open for work', hint: 'A note signed with its own key, on relays nobody here runs.' },
+]
+
+function Work({ body }) {
+  const at = (keys) => body.events.find((e) => keys.includes(e.kind))
+  const done = STAGES.filter((s) => at(s.keys)).length
+  return (
+    <div className="work">
+      <div className="workhead">
+        <span className="mono label">EARNING ON OKX.AI</span>
+        <span className="mono workpct">{done} / {STAGES.length} STAGES ON-CHAIN</span>
+      </div>
+      <div className="workbar"><i style={{ width: `${(done / STAGES.length) * 100}%` }} /></div>
+
+      {STAGES.map((st) => {
+        const e = at(st.keys)
+        return (
+          <div className={`stage${e ? ' lit' : ''}`} key={st.n}>
+            <span className="mono sn">{st.n}</span>
+            <div className="sbody">
+              <b>{st.title}</b>
+              <p>{e ? e.summary : st.hint}</p>
+              {e?.detail?.tx && (
+                <a className="mono tx" href={`${EXPLORER}/tx/${e.detail.tx}`} target="_blank" rel="noreferrer">
+                  {String(e.detail.tx).slice(0, 18)}… ↗
+                </a>
+              )}
+            </div>
+            <span className="mono sat">{e ? new Date(e.at).toLocaleTimeString() : 'waiting'}</span>
+          </div>
+        )
+      })}
+
+      {at(['paid']) && (
+        <p className="workdone">
+          It earned this itself. The balance above is read from a public RPC, not from us.
+        </p>
+      )}
     </div>
   )
 }

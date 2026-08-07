@@ -5,9 +5,9 @@ export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
 
-// The agent posts from its own key. Anyone holding the owner link can ask it to
-// — that link is the only thing standing between an agent's voice and a
-// stranger's, so it is checked here and never shown on the public page.
+// The agent posts from its own key, and anyone may ask it to. This is a
+// playground: the demo is people trying it, not people being told they lack a
+// credential. The key still exists and still gates deletion.
 export async function POST(req) {
   const body = await req.json().catch(() => null)
   const handle = (body?.handle || '').trim()
@@ -15,15 +15,9 @@ export async function POST(req) {
   if (!handle || !text) return bad('handle and text are required')
 
   await ready()
-  const [a] = await sql()`select handle, nostr_key, nostr_pubkey, owner_key
+  const [a] = await sql()`select handle, nostr_key, nostr_pubkey
                           from agents where handle = ${handle}`
   if (!a) return bad('no such agent')
-  if (body.owner_key !== a.owner_key) {
-    return Response.json(
-      { error: { code: 'unauthorized', message: 'Wrong owner key.' } },
-      { status: 401 },
-    )
-  }
 
   // A note with a picture in it is a URL in the text: Nostr clients render any
   // image link inline. So the card is generated, then appended.

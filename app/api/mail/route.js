@@ -17,14 +17,8 @@ export async function POST(req) {
   if (!handle || !to || !text) return bad('handle, to and text are required')
 
   await ready()
-  const [a] = await sql()`select handle, email, owner_key from agents where handle = ${handle}`
+  const [a] = await sql()`select handle, email from agents where handle = ${handle}`
   if (!a) return bad('no such agent')
-  if (body.owner_key !== a.owner_key) {
-    return Response.json(
-      { error: { code: 'unauthorized', message: 'Wrong owner key.' } },
-      { status: 401 },
-    )
-  }
 
   try {
     await send(a.email, { to, subject: subject || '(no subject)', text })

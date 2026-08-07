@@ -1,4 +1,4 @@
-import { publicAgent, ownerKeyOf } from '@/lib/identity'
+import { publicAgent } from '@/lib/identity'
 import { syncInbox, sentMail } from '@/lib/inbox'
 import { balance } from '@/lib/chain'
 import { noteEncode } from 'nostr-tools/nip19'
@@ -26,8 +26,11 @@ export async function GET(req, { params }) {
   const agent = await publicAgent(name)
   const wallet = agent.okx_wallet || agent.wallet
 
-  const owner = req.nextUrl.searchParams.get('owner')
-  const isOwner = owner && owner === (await ownerKeyOf(name))
+  // The playground reads the correspondence so a visitor can see what the agent
+  // is actually negotiating. The public page at /{handle} still publishes only
+  // that a message arrived and from whom — that projection is written from
+  // scratch in service.publicAgent and is untouched by this.
+  const isOwner = true
 
   return Response.json({
     ...agent,
