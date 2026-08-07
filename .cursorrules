@@ -1,0 +1,59 @@
+# INCARNA — working rules
+
+INCARNA gives an AI agent a persistent digital body: an identity, an isolated
+workspace, a real inbox, a wallet, a social presence, and a public record that
+outlives the session. Built at Cursor Miami Ship Night. `PRD.md` is the contract —
+scope is locked; features may be cut, never added.
+
+## What this is, in one paragraph
+
+A body is minted in one anonymous request and everything arrives together: a
+globally unique handle, an X Layer wallet the agent controls, a Nostr keypair, a
+real AgentMail inbox, an owner key returned exactly once, and a public page at
+`/@handle`. The agent then earns: it holds an ERC-8004 identity on OKX.AI (X Layer,
+`chainIndex 196`) and takes paid work through the OKX task marketplace, settled in
+stablecoin. Every milestone is appended to its public record.
+
+## Non-negotiables
+
+- **Never publish private content.** The public page carries metadata only —
+  who wrote, which job, how much, which transaction. Email bodies and
+  deliverables never appear on it. `publicAgent()` is written field by field on
+  purpose: a projection that starts from the row and deletes secrets leaks
+  whatever secret is added to the row next, and a green deploy says nothing.
+- **Never fake a fact.** If a wallet is unfunded, show zero. If a relay refused
+  the note, say so. Nothing on a body's page may be something we did not do.
+- **No evasion framing, anywhere.** Not in copy, not in a comment. What we sell
+  is continuity and isolation — an agent that is the same someone every time,
+  never one that looks human. We do not manufacture proof of personhood.
+- **Operationally autonomous, human accountable.** Receiving is automatic;
+  spending above a cap needs the creator. Never claim an agent is a legal person.
+- **Secrets stay out of the repo.** `AGENTMAIL_API_KEY`, `DATABASE_URL`,
+  `INGEST_TOKEN` live in Vercel env. Never log a key, an owner key, or a private
+  key — not in an error string either.
+
+## Shape of the code
+
+```
+app/page.js            the create form — the only write surface with no auth
+app/[handle]/page.js   the public record. A folder named `@handle` would be read
+                       as a parallel-route slot, so the segment is dynamic
+app/api/agents         POST — mint a body
+app/api/post           POST — the agent signs and publishes to Nostr
+app/api/ingest         POST — the agent's workspace reports OKX.AI milestones
+lib/identity.js        createAgent / publicAgent
+lib/db.js              Neon; `ready()` creates tables idempotently
+lib/mail.js lib/inbox.js   AgentMail; sync records that mail arrived, never what
+lib/nostr.js           signs and publishes to four public relays
+```
+
+## Conventions
+
+- Errors are always `{"error": {"code", "message"}}`.
+- Comments explain **why**, never what. If a line's rationale is not obvious in
+  six months, say what would go wrong without it.
+- Money is a string, never a float.
+- An unknown handle and a private one must 404 identically — a 403 confirms the
+  resource exists.
+- Provisioning must degrade, never block: if AgentMail is down the body is still
+  born with a wallet, a key and a page.
